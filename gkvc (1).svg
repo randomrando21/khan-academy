@@ -1,0 +1,574 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" style="background:#0f172a;position:fixed;inset:0">
+<title>gkvc | Sleek Proxy</title>
+<style><![CDATA[
+html, body { margin: 0; height: 100%; }
+
+    :root {
+        --bg-dark: #0f172a;
+        --glass-bg: rgba(30, 41, 59, 0.6);
+        --glass-border: rgba(148, 163, 184, 0.1);
+        --accent-blue: #38bdf8;
+        --accent-purple: #818cf8;
+        --text-dim: #94a3b8;
+        --success: #4ade80;
+        --warn: #fbbf24;
+        --danger: #f87171;
+        --font-main: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    }
+    * { box-sizing: border-box; }
+    #app {
+        margin: 0;
+        background: var(--bg-dark);
+        background-image: radial-gradient(circle at 10% 20%, rgba(56,189,248,0.1) 0%, transparent 20%),
+                          radial-gradient(circle at 90% 80%, rgba(129,140,248,0.1) 0%, transparent 20%);
+        color: white;
+        font-family: var(--font-main);
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+    .top-bar {
+        background: var(--glass-bg);
+        backdrop-filter: blur(12px);
+        border-bottom: 1px solid var(--glass-border);
+        padding: 12px 20px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        z-index: 10;
+    }
+    .logo-area { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: -0.5px; white-space: nowrap; }
+    .logo-area .sigma { font-size: 26px; color: var(--accent-blue); filter: drop-shadow(0 0 5px var(--accent-blue)); font-family: serif; line-height: 1; }
+    .nav-btn {
+        background: rgba(0,0,0,0.3); border: 1px solid var(--glass-border); color: white;
+        width: 34px; height: 34px; border-radius: 10px; cursor: pointer; font-size: 15px;
+    }
+    .nav-btn:hover:not(:disabled) { border-color: var(--accent-blue); }
+    .nav-btn:disabled { opacity: 0.3; cursor: default; }
+    input#urlInput {
+        flex-grow: 1; min-width: 0;
+        background: rgba(0,0,0,0.3); border: 1px solid var(--glass-border); color: white;
+        padding: 10px 20px; border-radius: 12px; font-size: 14px; outline: none; transition: all .2s ease;
+    }
+    input#urlInput:focus { border-color: var(--accent-blue); box-shadow: 0 0 10px rgba(56,189,248,0.2); }
+    .status-indicator { font-size: 11px; color: var(--success); display: flex; align-items: center; gap: 6px; font-weight: 600; white-space: nowrap; }
+    .dot { width: 8px; height: 8px; background: currentColor; border-radius: 50%; box-shadow: 0 0 8px currentColor; animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .5; } }
+
+    .tabs { display: flex; gap: 10px; padding: 0 20px 10px; background: var(--glass-bg); backdrop-filter: blur(12px); border-bottom: 1px solid var(--glass-border); }
+    .tab-btn { background: transparent; border: none; color: var(--text-dim); padding: 8px 16px; cursor: pointer; border-radius: 8px; font-size: 13px; font-weight: 600; transition: all .2s; }
+    .tab-btn.active { background: var(--accent-blue); color: #04121f; box-shadow: 0 0 10px rgba(56,189,248,0.3); }
+    .tab-btn:hover:not(.active) { background: rgba(255,255,255,0.05); }
+
+    .content-area { flex-grow: 1; display: grid; grid-template-columns: 3fr 1fr; overflow: hidden; min-height: 0; }
+    .browser-window { background: #fff; position: relative; overflow: hidden; min-height: 0; }
+    iframe { width: 100%; height: 100%; border: none; display: block; background: #fff; }
+
+    .side-panel {
+        background: var(--glass-bg); backdrop-filter: blur(12px); border-left: 1px solid var(--glass-border);
+        padding: 15px; font-family: 'Courier New', monospace; font-size: 12px; display: flex; flex-direction: column; min-height: 0;
+    }
+    .panel-title { color: var(--accent-purple); margin-bottom: 15px; font-weight: bold; text-transform: uppercase; letter-spacing: 1.5px; font-size: 14px; }
+    .log-output { flex-grow: 1; overflow-y: auto; color: var(--text-dim); line-height: 1.5; }
+    .log-line { margin-bottom: 4px; opacity: .8; word-break: break-all; }
+    .log-line.err { color: var(--danger); }
+    .log-line.ok { color: var(--success); }
+
+    .math-overlay { position: absolute; top: 10px; right: 30px; font-size: 150px; opacity: .04; pointer-events: none; font-family: serif; color: var(--accent-blue); z-index: 5; }
+    .force-load-btn {
+        position: absolute; bottom: 20px; left: 20px; background: var(--accent-purple); color: white; border: none;
+        padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: bold; z-index: 101; box-shadow: 0 0 10px rgba(129,140,248,0.4);
+    }
+    .force-load-btn:hover { background: #6366f1; }
+
+    .loader { position: absolute; inset: 0; background: rgba(15,23,42,0.85); display: none; align-items: center; justify-content: center; z-index: 50; color: var(--accent-blue); font-weight: 600; }
+    .loader.on { display: flex; }
+
+    /* Games */
+    #gamesContent { background: #000; display: none; overflow-y: auto; }
+    .game-menu { display: flex; flex-direction: column; align-items: center; padding: 40px 0; }
+    .game-menu h2 { color: var(--accent-purple); margin-top: 0; }
+    .game-card {
+        background: linear-gradient(135deg, rgba(56,189,248,0.1), rgba(129,140,248,0.1));
+        border: 1px solid var(--glass-border); padding: 20px; border-radius: 16px; margin-bottom: 15px;
+        cursor: pointer; transition: transform .2s; width: 80%; max-width: 520px;
+    }
+    .game-card:hover { transform: scale(1.02); border-color: var(--accent-purple); }
+    .game-card h3 { margin: 0 0 5px; color: white; }
+    .game-card p { margin: 0; color: var(--text-dim); font-size: 12px; }
+    .game-stage { display: none; flex-direction: column; align-items: center; justify-content: center; height: 100%; padding: 10px; gap: 10px; }
+    .game-stage.on { display: flex; }
+    .game-bar { display: flex; gap: 20px; align-items: center; color: var(--text-dim); font-size: 14px; }
+    .game-bar button { background: var(--accent-purple); color: white; border: none; padding: 6px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+    canvas#gameCanvas { background: #05070f; border: 1px solid var(--glass-border); border-radius: 8px; max-width: 100%; max-height: calc(100% - 80px); }
+
+    @media (max-width: 800px) {
+        .content-area { grid-template-columns: 1fr; }
+        .side-panel { display: none; }
+        .status-indicator span { display: none; }
+    }
+
+#app { width: 100vw; height: 100vh; }
+]]></style>
+<foreignObject x="0" y="0" width="100%" height="100%">
+<div xmlns="http://www.w3.org/1999/xhtml" id="app">
+
+
+<div class="top-bar">
+    <div class="logo-area"><span class="sigma">∑</span><span>gkvc</span></div>
+    <button class="nav-btn" id="backBtn" title="Back" disabled="disabled">←</button>
+    <button class="nav-btn" id="fwdBtn" title="Forward" disabled="disabled">→</button>
+    <button class="nav-btn" id="reloadBtn" title="Reload">⟳</button>
+    <input type="text" id="urlInput" placeholder="Enter a URL or search query..." value="https://www.google.com" autocomplete="off" spellcheck="false"/>
+    <div class="status-indicator" id="status"><div class="dot"></div><span id="statusText">READY</span></div>
+</div>
+
+<div class="tabs">
+    <button class="tab-btn active" data-tab="web">Web Proxy</button>
+    <button class="tab-btn" data-tab="games">Games (gkvc)</button>
+</div>
+
+<div class="content-area">
+    <div class="browser-window" id="webContent">
+        <div class="math-overlay">∫</div>
+        <div class="loader" id="loader">Loading…</div>
+        <button class="force-load-btn" id="forceBtn" title="Retry the current page">⚡ Force Load</button>
+        <iframe id="proxyFrame" sandbox="allow-scripts allow-forms allow-popups" title="Proxy view"></iframe>
+    </div>
+
+    <div class="browser-window" id="gamesContent">
+        <div class="game-menu" id="gameMenu">
+            <h2>Select a Game</h2>
+            <div class="game-card" data-game="snake"><h3>Snake</h3><p>Arrow keys / WASD • eat, grow, don't crash</p></div>
+            <div class="game-card" data-game="pong"><h3>Pong</h3><p>Up/Down or mouse • first to 7 wins</p></div>
+            <div class="game-card" data-game="space"><h3>Space Odyssey</h3><p>Arrows to fly, Space to shoot • survive the asteroid field</p></div>
+            <div class="game-card" data-game="racer"><h3>Racer Pro</h3><p>Left/Right to change lanes • speed keeps climbing</p></div>
+        </div>
+        <div class="game-stage" id="gameStage">
+            <div class="game-bar">
+                <button id="gameBack">← Menu</button>
+                <span id="gameTitle"></span>
+                <span>Score: <b id="gameScore">0</b></span>
+                <button id="gameRestart">Restart</button>
+            </div>
+            <canvas id="gameCanvas" width="600" height="400"></canvas>
+        </div>
+    </div>
+
+    <div class="side-panel">
+        <div class="panel-title">System Logs</div>
+        <div class="log-output" id="gameLog">
+            <div class="log-line">&gt; System initialized.</div>
+            <div class="log-line">&gt; Waiting for user input...</div>
+        </div>
+    </div>
+</div>
+
+
+</div>
+</foreignObject>
+<script><![CDATA[
+
+(() => {
+const $ = id => document.getElementById(id);
+const gameLog = $('gameLog'), urlInput = $('urlInput'), proxyFrame = $('proxyFrame');
+const webContent = $('webContent'), gamesContent = $('gamesContent');
+const loader = $('loader'), statusEl = $('status'), statusText = $('statusText');
+const backBtn = $('backBtn'), fwdBtn = $('fwdBtn');
+
+function addLog(msg, cls) {
+    const d = document.createElementNS('http://www.w3.org/1999/xhtml', 'div');
+    d.className = 'log-line' + (cls ? ' ' + cls : '');
+    d.textContent = '> ' + msg;
+    gameLog.appendChild(d);
+    gameLog.scrollTop = gameLog.scrollHeight;
+}
+function setStatus(text, color) {
+    statusText.textContent = text;
+    statusEl.style.color = color;
+}
+
+/* ---------- Tabs ---------- */
+document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const web = btn.dataset.tab === 'web';
+    webContent.style.display = web ? 'block' : 'none';
+    gamesContent.style.display = web ? 'none' : 'block';
+    if (web) stopGame(); else addLog('Game core loaded.');
+}));
+
+/* ---------- Proxy ---------- */
+// Backend: same origin when served by server.js; localhost when this file is opened directly.
+const BACKEND = (() => {
+    try {
+        let s = localStorage.getItem('gkvc_server') || '';
+        if (!s) {
+            s = (prompt('Enter your gkvc server address (for example https://yourname.onrender.com):') || '').trim().replace(/\/+$/, '');
+            if (s && !/^https?:\/\//i.test(s)) s = 'https://' + s;
+            if (s) localStorage.setItem('gkvc_server', s);
+        }
+        return s;
+    } catch (_) { return ''; }
+})();
+const getKey = () => { try { return localStorage.getItem('gkvc_key') || ''; } catch (_) { return ''; } };
+const setKey = k => { try { localStorage.setItem('gkvc_key', k); } catch (_) {} };
+let history_ = [], hIdx = -1, loadToken = 0;
+
+function normalize(input) {
+    input = input.trim();
+    if (!input) return null;
+    if (/^https?:\/\//i.test(input)) return input;
+    if (!/\s/.test(input) && /^[\w-]+(\.[\w-]+)+(:\d+)?([/?#].*)?$/.test(input)) return 'https://' + input;
+    return googleSearchURL(input);
+}
+
+async function fetchHTML(url, retried) {
+    addLog('Fetching ' + new URL(url).host);
+    let res;
+    try {
+        res = await Promise.race([
+            fetch(BACKEND + '/fetch?url=' + encodeURIComponent(url), { headers: { 'x-key': getKey() } }),
+            new Promise((_, rej) => setTimeout(() => rej(new Error('timeout (server may be waking up, try again)')), 40000)),
+        ]);
+    } catch (e) {
+        try { localStorage.removeItem('gkvc_server'); } catch (_) {}
+        throw new Error(e.message === 'Failed to fetch' ? 'cannot reach the gkvc server at ' + (BACKEND || 'this address') + ' (reload to re-enter its address)' : e.message);
+    }
+    if (res.status === 401 && !retried) {
+        const k = prompt('This server needs an access key:');
+        if (k) { setKey(k); return fetchHTML(url, true); }
+    }
+    if (!res.ok) {
+        let msg = 'HTTP ' + res.status;
+        try { msg = (await res.json()).error || msg; } catch (_) {}
+        throw new Error(msg);
+    }
+    const text = await res.text();
+    return { text, finalUrl: res.headers.get('x-final-url') || url };
+}
+
+// Injected into the proxied page: intercept link clicks and GET form submits and hand them to the parent.
+function frameScript() {
+    document.addEventListener('click', function (e) {
+        var a = e.target.closest && e.target.closest('a[href]');
+        if (!a) return;
+        var raw = a.getAttribute('href') || '';
+        if (raw.charAt(0) === '#') return;
+        if (/^(javascript|mailto|tel):/i.test(raw)) { e.preventDefault(); return; }
+        e.preventDefault();
+        parent.postMessage({ gnNav: a.href }, '*');
+    }, true);
+    document.addEventListener('submit', function (e) {
+        var f = e.target;
+        e.preventDefault();
+        var u = new URL(f.action || document.baseURI, document.baseURI);
+        if ((f.method || 'get').toLowerCase() !== 'get') { parent.postMessage({ gnMsg: 'Only GET forms are supported by this proxy.' }, '*'); return; }
+        var fd = new FormData(f);
+        fd.forEach(function (v, k) { if (typeof v === 'string') u.searchParams.set(k, v); });
+        parent.postMessage({ gnNav: u.href }, '*');
+    }, true);
+}
+
+function buildPage(html, url) {
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    doc.querySelectorAll('script, meta[http-equiv], base').forEach(n => n.remove());
+    doc.querySelectorAll('[integrity]').forEach(n => n.removeAttribute('integrity'));
+    doc.querySelectorAll('*').forEach(n => {
+        for (const a of [...n.attributes]) if (/^on/i.test(a.name)) n.removeAttribute(a.name);
+    });
+    const base = doc.createElement('base');
+    base.href = url;
+    doc.head.insertBefore(base, doc.head.firstChild);
+    const s = doc.createElement('script');
+    s.textContent = '(' + frameScript.toString() + ')();';
+    doc.body.appendChild(s);
+    return '<!DOCTYPE html>' + doc.documentElement.outerHTML;
+}
+
+// Searches go through Google's basic (no-JavaScript) HTML results page (gbv=1).
+// If Google refuses the relays, loadProxy falls back to DuckDuckGo with the same query.
+function googleSearchURL(q) { return 'https://www.google.com/search?gbv=1&hl=en&q=' + encodeURIComponent(q); }
+function ddgSearchURL(q) { return 'https://html.duckduckgo.com/html/?q=' + encodeURIComponent(q); }
+function googleQuery(url) {
+    try {
+        const u = new URL(url);
+        if (/(^|\.)google\.[a-z.]+$/i.test(u.hostname) && u.pathname === '/search') return u.searchParams.get('q');
+    } catch (_) {}
+    return null;
+}
+function rewriteGoogle(url) {
+    try {
+        const u = new URL(url);
+        if (/(^|\.)google\.[a-z.]+$/i.test(u.hostname)) {
+            if (u.pathname === '/url') {
+                const dest = u.searchParams.get('q') || u.searchParams.get('url');
+                if (dest && /^https?:\/\//i.test(dest)) return dest;
+            }
+            if (u.pathname === '/search' && u.searchParams.get('q')) return googleSearchURL(u.searchParams.get('q'));
+        }
+    } catch (_) {}
+    return url;
+}
+
+async function loadProxy(input, opts = {}) {
+    let url = normalize(input);
+    if (!url) return;
+    url = rewriteGoogle(url);
+    const token = ++loadToken;
+    loader.classList.add('on');
+    setStatus('LOADING', 'var(--warn)');
+    addLog('Routing: ' + url);
+    try {
+        let html;
+        const gq = googleQuery(url);
+        try {
+            const r = await fetchHTML(url);
+            html = r.text; url = r.finalUrl;
+            if (gq && /enablejs|httpservice\/retry|unusual traffic|consent\.google/i.test(html)) throw new Error('Google asked for JavaScript or a captcha');
+        } catch (e) {
+            if (!gq) throw e;
+            addLog('Google unavailable (' + e.message + ') → trying DuckDuckGo', 'err');
+            const r = await fetchHTML(ddgSearchURL(gq));
+            html = r.text; url = r.finalUrl;
+        }
+        if (token !== loadToken) return;
+        proxyFrame.srcdoc = buildPage(html, url);
+        urlInput.value = (googleQuery(url) !== null) ? googleQuery(url) : url.startsWith('https://html.duckduckgo.com/html/') ? decodeURIComponent((url.split('q=')[1] || '')) : url;
+        if (!opts.fromHistory) {
+            history_ = history_.slice(0, hIdx + 1);
+            history_.push(url);
+            hIdx = history_.length - 1;
+        }
+        addLog('Page loaded.', 'ok');
+        setStatus('CONNECTED', 'var(--success)');
+    } catch (e) {
+        if (token !== loadToken) return;
+        proxyFrame.srcdoc = '<body style="font-family:system-ui;padding:40px;color:#333"><h2>Couldn\'t load that page</h2><p>' +
+            'Request failed (' + String(e.message).replace(/</g, '&lt;') + '). The site may block proxies, or the server may be waking up. Try Force Load or a different site.</p></body>';
+        addLog('Failed: ' + e.message, 'err');
+        setStatus('ERROR', 'var(--danger)');
+    } finally {
+        if (token === loadToken) loader.classList.remove('on');
+        backBtn.disabled = hIdx <= 0;
+        fwdBtn.disabled = hIdx >= history_.length - 1;
+    }
+}
+
+function go(delta) {
+    const n = hIdx + delta;
+    if (n < 0 || n >= history_.length) return;
+    hIdx = n;
+    loadProxy(history_[hIdx], { fromHistory: true });
+}
+
+urlInput.addEventListener('keydown', e => { if (e.key === 'Enter') loadProxy(urlInput.value); });
+backBtn.addEventListener('click', () => go(-1));
+fwdBtn.addEventListener('click', () => go(1));
+$('reloadBtn').addEventListener('click', () => { if (hIdx >= 0) loadProxy(history_[hIdx], { fromHistory: true }); else loadProxy(urlInput.value); });
+$('forceBtn').addEventListener('click', () => {
+    addLog('Force load: retrying');
+    if (hIdx >= 0) loadProxy(history_[hIdx], { fromHistory: true }); else loadProxy(urlInput.value);
+});
+
+window.addEventListener('message', e => {
+    if (e.source !== proxyFrame.contentWindow || !e.data) return;
+    if (e.data.gnMsg) { addLog(e.data.gnMsg, 'err'); return; }
+    if (e.data.gnNav) {
+        let href = e.data.gnNav;
+        try {
+            const u = new URL(href);
+            // Unwrap DuckDuckGo redirect links
+            if (u.hostname.endsWith('duckduckgo.com') && u.pathname.startsWith('/l/') && u.searchParams.get('uddg')) href = u.searchParams.get('uddg');
+        } catch (_) {}
+        loadProxy(href);
+    }
+});
+
+/* ---------- Games ---------- */
+const canvas = $('gameCanvas'), ctx = canvas.getContext('2d');
+const W = canvas.width, H = canvas.height;
+let current = null, currentName = null;
+const scoreEl = $('gameScore');
+const setScore = n => scoreEl.textContent = n;
+
+function stopGame() { if (current) { current(); current = null; } }
+
+function startGame(name) {
+    stopGame();
+    currentName = name;
+    $('gameMenu').style.display = 'none';
+    $('gameStage').classList.add('on');
+    $('gameTitle').textContent = { snake: 'Snake', pong: 'Pong', space: 'Space Odyssey', racer: 'Racer Pro' }[name];
+    setScore(0);
+    addLog('Launching ' + $('gameTitle').textContent + '...');
+    current = GAMES[name]();
+    addLog($('gameTitle').textContent + ' running.', 'ok');
+}
+
+function overlayText(lines) {
+    ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
+    lines.forEach((l, i) => { ctx.font = (i ? '16px' : 'bold 30px') + ' sans-serif'; ctx.fillText(l, W / 2, H / 2 - 10 + i * 34); });
+}
+
+// Shared helper: run a game loop + key tracking, return cleanup function
+function engine(update, draw, extra) {
+    const keys = {};
+    let raf, last = performance.now(), dead = false;
+    const kd = e => {
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault();
+        keys[e.key.toLowerCase()] = true;
+        if (extra && extra.onKey) extra.onKey(e.key.toLowerCase());
+    };
+    const ku = e => { keys[e.key.toLowerCase()] = false; };
+    window.addEventListener('keydown', kd); window.addEventListener('keyup', ku);
+    const loop = t => {
+        const dt = Math.min((t - last) / 1000, 0.05); last = t;
+        update(dt, keys); draw();
+        if (!dead) raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => { dead = true; cancelAnimationFrame(raf); window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); if (extra && extra.cleanup) extra.cleanup(); };
+}
+
+const GAMES = {
+    snake() {
+        const S = 20, C = W / S, R = H / S;
+        let snake = [{ x: 10, y: 10 }], dir = { x: 1, y: 0 }, next = dir, food, acc = 0, over = false, score = 0;
+        const placeFood = () => { do { food = { x: Math.floor(Math.random() * C), y: Math.floor(Math.random() * R) }; } while (snake.some(s => s.x === food.x && s.y === food.y)); };
+        placeFood();
+        const turn = k => {
+            const m = { arrowup: [0, -1], w: [0, -1], arrowdown: [0, 1], s: [0, 1], arrowleft: [-1, 0], a: [-1, 0], arrowright: [1, 0], d: [1, 0] }[k];
+            if (m && !(m[0] === -dir.x && m[1] === -dir.y)) next = { x: m[0], y: m[1] };
+            if (over && (k === ' ' || k === 'enter')) startGame('snake');
+        };
+        return engine(dt => {
+            if (over) return;
+            acc += dt;
+            const step = Math.max(0.05, 0.12 - score * 0.002);
+            while (acc > step) {
+                acc -= step; dir = next;
+                const h = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+                if (h.x < 0 || h.y < 0 || h.x >= C || h.y >= R || snake.some(s => s.x === h.x && s.y === h.y)) { over = true; return; }
+                snake.unshift(h);
+                if (h.x === food.x && h.y === food.y) { score++; setScore(score); placeFood(); } else snake.pop();
+            }
+        }, () => {
+            ctx.fillStyle = '#05070f'; ctx.fillRect(0, 0, W, H);
+            ctx.fillStyle = '#f87171'; ctx.fillRect(food.x * S + 2, food.y * S + 2, S - 4, S - 4);
+            snake.forEach((s, i) => { ctx.fillStyle = i ? '#38bdf8' : '#818cf8'; ctx.fillRect(s.x * S + 1, s.y * S + 1, S - 2, S - 2); });
+            if (over) overlayText(['Game Over', 'Score ' + score, 'Press Space to restart']);
+        }, { onKey: turn });
+    },
+
+    pong() {
+        const P = { y: H / 2 - 40, h: 80, w: 10 }, A = { y: H / 2 - 40 };
+        let ball, ps = 0, as = 0, over = false, mouseY = null;
+        const serve = d => { ball = { x: W / 2, y: H / 2, vx: 280 * d, vy: (Math.random() * 2 - 1) * 180 }; };
+        serve(1);
+        const mm = e => { const r = canvas.getBoundingClientRect(); mouseY = (e.clientY - r.top) * (H / r.height); };
+        canvas.addEventListener('mousemove', mm);
+        return engine((dt, k) => {
+            if (over) { if (k[' ']) startGame('pong'); return; }
+            if (k['arrowup'] || k['w']) { P.y -= 420 * dt; mouseY = null; }
+            if (k['arrowdown'] || k['s']) { P.y += 420 * dt; mouseY = null; }
+            if (mouseY !== null) P.y = mouseY - P.h / 2;
+            P.y = Math.max(0, Math.min(H - P.h, P.y));
+            const target = ball.y - P.h / 2;
+            A.y += Math.max(-250 * dt, Math.min(250 * dt, target - A.y));
+            A.y = Math.max(0, Math.min(H - P.h, A.y));
+            ball.x += ball.vx * dt; ball.y += ball.vy * dt;
+            if (ball.y < 5 || ball.y > H - 5) ball.vy *= -1;
+            if (ball.vx < 0 && ball.x < 30 && ball.y > P.y && ball.y < P.y + P.h) { ball.vx = Math.abs(ball.vx) * 1.06; ball.vy = ((ball.y - (P.y + P.h / 2)) / (P.h / 2)) * 260; }
+            if (ball.vx > 0 && ball.x > W - 30 && ball.y > A.y && ball.y < A.y + P.h) { ball.vx = -Math.abs(ball.vx) * 1.06; ball.vy = ((ball.y - (A.y + P.h / 2)) / (P.h / 2)) * 260; }
+            if (ball.x < 0) { as++; serve(1); }
+            if (ball.x > W) { ps++; serve(-1); setScore(ps); }
+            if (ps >= 7 || as >= 7) over = true;
+        }, () => {
+            ctx.fillStyle = '#05070f'; ctx.fillRect(0, 0, W, H);
+            ctx.fillStyle = 'rgba(255,255,255,0.15)'; for (let y = 0; y < H; y += 24) ctx.fillRect(W / 2 - 1, y, 2, 12);
+            ctx.fillStyle = '#38bdf8'; ctx.fillRect(20, P.y, P.w, P.h);
+            ctx.fillStyle = '#818cf8'; ctx.fillRect(W - 30, A.y, P.w, P.h);
+            ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ball.x, ball.y, 6, 0, 7); ctx.fill();
+            ctx.font = '28px sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText(ps, W / 2 - 50, 40); ctx.fillText(as, W / 2 + 50, 40);
+            if (over) overlayText([ps >= 7 ? 'You win!' : 'CPU wins', ps + ' – ' + as, 'Press Space to restart']);
+        }, { cleanup: () => canvas.removeEventListener('mousemove', mm) });
+    },
+
+    space() {
+        const ship = { x: W / 2, y: H - 50, r: 14 };
+        let rocks = [], shots = [], spawn = 0, cd = 0, score = 0, over = false, t = 0;
+        return engine((dt, k) => {
+            if (over) { if (k[' ']) startGame('space'); return; }
+            t += dt;
+            const sp = 260;
+            if (k['arrowleft'] || k['a']) ship.x -= sp * dt;
+            if (k['arrowright'] || k['d']) ship.x += sp * dt;
+            if (k['arrowup'] || k['w']) ship.y -= sp * dt;
+            if (k['arrowdown'] || k['s']) ship.y += sp * dt;
+            ship.x = Math.max(ship.r, Math.min(W - ship.r, ship.x));
+            ship.y = Math.max(ship.r, Math.min(H - ship.r, ship.y));
+            cd -= dt;
+            if (k[' '] && cd <= 0) { shots.push({ x: ship.x, y: ship.y - 16 }); cd = 0.22; }
+            spawn -= dt;
+            if (spawn <= 0) { rocks.push({ x: Math.random() * W, y: -20, r: 12 + Math.random() * 16, v: 80 + Math.random() * 80 + t * 3, a: 0 }); spawn = Math.max(0.25, 0.9 - t * 0.01); }
+            shots.forEach(s => s.y -= 480 * dt); shots = shots.filter(s => s.y > -10);
+            rocks.forEach(r => { r.y += r.v * dt; r.a += dt; });
+            for (const r of rocks) for (const s of shots) if (!s.hit && !r.dead && Math.hypot(r.x - s.x, r.y - s.y) < r.r) { r.dead = s.hit = true; score += 10; setScore(score); }
+            rocks = rocks.filter(r => !r.dead && r.y < H + 40); shots = shots.filter(s => !s.hit);
+            if (rocks.some(r => Math.hypot(r.x - ship.x, r.y - ship.y) < r.r + ship.r - 4)) over = true;
+        }, () => {
+            ctx.fillStyle = '#05070f'; ctx.fillRect(0, 0, W, H);
+            ctx.fillStyle = '#fff'; for (let i = 0; i < 40; i++) ctx.fillRect((i * 97) % W, ((i * 53 + t * 40 * (1 + i % 3)) % H), 1.5, 1.5);
+            ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.moveTo(ship.x, ship.y - ship.r); ctx.lineTo(ship.x + ship.r, ship.y + ship.r); ctx.lineTo(ship.x - ship.r, ship.y + ship.r); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#fbbf24'; shots.forEach(s => ctx.fillRect(s.x - 2, s.y, 4, 12));
+            ctx.fillStyle = '#64748b'; rocks.forEach(r => { ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, 7); ctx.fill(); });
+            if (over) overlayText(['Ship Destroyed', 'Score ' + score, 'Press Space to restart']);
+        });
+    },
+
+    racer() {
+        const lanes = 3, lw = 120, x0 = (W - lanes * lw) / 2;
+        let lane = 1, px = x0 + lw * 1.5, cars = [], spawn = 0, speed = 220, dist = 0, off = 0, over = false, score = 0;
+        const move = k => {
+            if ((k === 'arrowleft' || k === 'a') && lane > 0) lane--;
+            if ((k === 'arrowright' || k === 'd') && lane < lanes - 1) lane++;
+            if (over && k === ' ') startGame('racer');
+        };
+        return engine((dt) => {
+            if (over) return;
+            px += (x0 + lw * (lane + 0.5) - px) * Math.min(1, dt * 14);
+            speed += dt * 6; dist += speed * dt; off = (off + speed * dt) % 40;
+            score = Math.floor(dist / 10); setScore(score);
+            spawn -= dt;
+            if (spawn <= 0) { cars.push({ lane: Math.floor(Math.random() * lanes), y: -80 }); spawn = Math.max(0.35, 1.1 - speed / 900); }
+            cars.forEach(c => c.y += (speed - 90) * dt);
+            cars = cars.filter(c => c.y < H + 90);
+            for (const c of cars) if (c.lane === lane && c.y + 30 > H - 110 && c.y - 30 < H - 50) over = true;
+        }, () => {
+            ctx.fillStyle = '#1e293b'; ctx.fillRect(0, 0, W, H);
+            ctx.fillStyle = '#334155'; ctx.fillRect(x0, 0, lanes * lw, H);
+            ctx.fillStyle = '#e2e8f0';
+            for (let i = 1; i < lanes; i++) for (let y = -40 + off; y < H; y += 40) ctx.fillRect(x0 + i * lw - 2, y, 4, 20);
+            ctx.fillStyle = '#f87171'; cars.forEach(c => ctx.fillRect(x0 + lw * (c.lane + 0.5) - 20, c.y - 30, 40, 60));
+            ctx.fillStyle = '#38bdf8'; ctx.fillRect(px - 20, H - 110, 40, 60);
+            ctx.fillStyle = '#04121f'; ctx.fillRect(px - 14, H - 100, 28, 14);
+            if (over) overlayText(['Crash!', 'Score ' + score, 'Press Space to restart']);
+        }, { onKey: move });
+    }
+};
+
+document.querySelectorAll('.game-card').forEach(c => c.addEventListener('click', () => startGame(c.dataset.game)));
+$('gameBack').addEventListener('click', () => { stopGame(); $('gameStage').classList.remove('on'); $('gameMenu').style.display = 'flex'; addLog('Back to game menu.'); });
+$('gameRestart').addEventListener('click', () => { if (currentName) startGame(currentName); });
+
+/* ---------- Start ---------- */
+loadProxy(urlInput.value);
+})();
+
+]]></script>
+</svg>
